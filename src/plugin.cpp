@@ -42,7 +42,7 @@ namespace {
 using namespace vise_discord;
 
 constexpr const char* kPluginName = "vise-discord";
-constexpr const char* kPluginVersion = "0.4.0";
+constexpr const char* kPluginVersion = "0.5.0";
 constexpr double kScanInterval = 1.0;     // seconds between two game reads
 constexpr int kMaxThreads = 1024;          // guard for the script thread iterator
 
@@ -73,13 +73,13 @@ struct State {
     std::unordered_set<std::uint32_t> story_baseline;   // story scripts already running once in the world
     bool story_baseline_done = false;
     long long out_of_world_since = 0;                   // unix seconds, 0 = in the world
+    long long settle_start = 0;                         // unix seconds the baseline phase began, 0 = none
     std::unordered_map<std::uint32_t, long long> first_seen;  // script -> when it started running
     int learned = 0;
 
     // places
     std::vector<Place> places;               // vise-discord-places.ini
     std::string current_place;               // for the log: name of the place last shown
-    bool place_was_down = false;
 
     HANDLE worker = nullptr;
     HANDLE stop = nullptr;
@@ -202,6 +202,39 @@ void learn_mission(std::uint32_t h, const vise::game::NativeInvoker& inv)
     std::fclose(f);
     g.missions.push_back({h, "?"});
     log_info("learned mission script " + format_hash(h) + " (name it in vise-discord-missions.ini)");
+}
+
+// Learned "?" entries that run in the baseline are controllers: mark them "-" in the file and in memory.
+void retire_baseline_scripts()
+{
+    std::vector<std::uint32_t> hashes;
+    for (auto& m : g.missions)
+        if (m.unnamed() && g.story_baseline.count(m.script_hash) != 0) {
+            hashes.push_back(m.script_hash);
+            m.name = "-";
+        }
+    if (hashes.empty())
+        return;
+    const std::wstring path = g.dir + L"vise-discord-missions.ini";
+    std::string text;
+    if (FILE* r = nullptr; _wfopen_s(&r, path.c_str(), L"rb") == 0 && r != nullptr) {
+        char buf[4096];
+        std::size_t n = 0;
+        while ((n = std::fread(buf, 1, sizeof(buf), r)) > 0)
+            text.append(buf, n);
+        std::fclose(r);
+    }
+    const int changed = retire_unnamed(text, hashes);
+    if (changed == 0)
+        return;
+    FILE* f = nullptr;
+    if (_wfopen_s(&f, path.c_str(), L"wb") != 0 || f == nullptr) {
+        log_warn("could not write vise-discord-missions.ini");
+        return;
+    }
+    std::fwrite(text.data(), 1, text.size(), f);
+    std::fclose(f);
+    log_info(std::to_string(changed) + " learned scripts run right after loading: marked '-' (not a mission)");
 }
 
 // Picks what to show: a named mission first (file order), else the oldest story script that
@@ -335,35 +368,6 @@ const Place* find_place(const vise::game::NativeInvoker& inv, const vise::game::
         return &pl;
     }
     return nullptr;
-}
-
-// F11: append the current position to vise-discord-places.ini as a ready line, commented out.
-void record_place(const vise::game::NativeInvoker& inv)
-{
-    const auto ped = vise::game::Player::local(inv).ped();
-    if (!ped.valid() || !ped.exists())
-        return;
-    const vise::Vec3 p = ped.coords();
-    if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z))
-        return;
-    const int32_t interior = vise::game::Interior(inv).from_entity(ped.handle());
-    char line[256];
-    std::snprintf(line, sizeof(line),
-                  "\r\n; F11 %s, %s, %s\r\n;%s = %.0f, %.0f, 30, %s%s\r\n",
-                  stamp_now("%Y-%m-%d %H:%M").c_str(), classify_region(p.x, p.y),
-                  interior > 0 ? g.cfg.lang->inside : g.cfg.lang->outside, g.cfg.lang->new_place, static_cast<double>(p.x), static_cast<double>(p.y),
-                  g.cfg.lang->place_text, interior > 0 ? ", interior" : "");
-    FILE* f = nullptr;
-    if (_wfopen_s(&f, (g.dir + L"vise-discord-places.ini").c_str(), L"ab") != 0 || f == nullptr) {
-        log_warn("could not write vise-discord-places.ini");
-        return;
-    }
-    std::fputs(line, f);
-    std::fclose(f);
-    char msg[160];
-    std::snprintf(msg, sizeof(msg), "position written to vise-discord-places.ini: %.0f, %.0f (%s)",
-                  static_cast<double>(p.x), static_cast<double>(p.y), interior > 0 ? "inside" : "outside");
-    log_info(msg);
 }
 
 bool player_in_world(const vise::game::NativeInvoker& inv)
@@ -581,14 +585,6 @@ void VISE_CALL on_tick(void* /*user*/, double dt)
         g.mark_was_down = down;
     }
 
-    // position hotkey for the places list
-    if (g.cfg.place_key > 0) {
-        const bool down = (::GetAsyncKeyState(g.cfg.place_key) & 0x8000) != 0;
-        if (down && !g.place_was_down)
-            record_place(inv);
-        g.place_was_down = down;
-    }
-
     g.since_scan += dt;
     if (g.since_scan < kScanInterval)
         return;
@@ -608,8 +604,9 @@ void VISE_CALL on_tick(void* /*user*/, double dt)
     for (const auto h : running)
         g.first_seen.emplace(h, now);
 
-    // Story scripts already running when the world is there are controllers, not missions.
-    // Taken again after a long loading screen (another save loaded).
+    // Story scripts that run in the first story_settle_seconds in the world are controllers, not
+    // missions: the game starts them one by one after loading. Taken again after a long loading
+    // screen (another save loaded).
     const bool in_world = player_in_world(inv);
     if (!in_world) {
         if (g.out_of_world_since == 0)
@@ -617,13 +614,21 @@ void VISE_CALL on_tick(void* /*user*/, double dt)
     } else {
         const bool reloaded = g.out_of_world_since != 0 && now - g.out_of_world_since >= 10;
         g.out_of_world_since = 0;
-        if (!g.story_baseline_done || reloaded) {
+        if (g.settle_start == 0 || reloaded) {
+            g.settle_start = now;
             g.story_baseline.clear();
+            g.story_baseline_done = false;
+        }
+        if (!g.story_baseline_done) {
             for (const auto h : running)
-                if (g.story.count(h) != 0)
+                if (g.story.count(h) != 0 || entry_for(h) != nullptr)
                     g.story_baseline.insert(h);
-            g.story_baseline_done = true;
-            log_info(std::to_string(g.story_baseline.size()) + " story scripts already running, not counted as missions");
+            if (now - g.settle_start >= g.cfg.story_settle_seconds) {
+                g.story_baseline_done = true;
+                log_info(std::to_string(g.story_baseline.size()) +
+                         " story scripts ran in the first seconds after loading, not counted as missions");
+                retire_baseline_scripts();
+            }
         }
     }
 

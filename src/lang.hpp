@@ -26,60 +26,57 @@ struct Texts {
     const char* place_home;
     const char* place_bar;
     const char* place_club;
-    // lines the plugin writes into its own files
+    const char* place_garage;
+    // line the plugin writes into vise-discord-missions.ini
     const char* learned;          // "; learned 2026-12-10 20:14 ..."
-    const char* new_place;        // ";New place = x, y, 30, Text"
-    const char* place_text;
-    const char* inside;
-    const char* outside;
 };
 
 inline constexpr Texts kEnglish{
     "en",
     "Free roam", "Mission:", "Story mission", "Loading...",
     "on foot", "driving", "a vehicle", "Wanted",
-    "At the strip club", "At home", "At a bar", "At a club",
-    "learned", "New place", "Text", "inside", "outside",
+    "At the strip club", "At home", "At a bar", "At a club", "In the garage",
+    "learned",
 };
 
 inline constexpr Texts kGerman{
     "de",
     "Freies Spiel", "Mission:", "Story-Mission", "Lädt...",
     "zu Fuß", "fährt", "ein Fahrzeug", "Fahndung",
-    "Im Strip-Club", "Zu Hause", "In einer Bar", "Im Club",
-    "gelernt", "Neuer Ort", "Text", "drinnen", "draußen",
+    "Im Strip-Club", "Zu Hause", "In einer Bar", "Im Club", "In der Garage",
+    "gelernt",
 };
 
 inline constexpr Texts kSpanish{
     "es",
     "Juego libre", "Misión:", "Misión principal", "Cargando...",
     "a pie", "conduciendo", "un vehículo", "Buscado",
-    "En el club de striptease", "En casa", "En un bar", "En un club",
-    "aprendido", "Nuevo lugar", "Texto", "dentro", "fuera",
+    "En el club de striptease", "En casa", "En un bar", "En un club", "En el garaje",
+    "aprendido",
 };
 
 inline constexpr Texts kFrench{
     "fr",
     "Exploration libre", "Mission :", "Mission principale", "Chargement...",
     "à pied", "conduit", "un véhicule", "Recherché",
-    "Au club de strip-tease", "À la maison", "Dans un bar", "En boîte",
-    "appris", "Nouveau lieu", "Texte", "dedans", "dehors",
+    "Au club de strip-tease", "À la maison", "Dans un bar", "En boîte", "Au garage",
+    "appris",
 };
 
 inline constexpr Texts kItalian{
     "it",
     "Esplorazione libera", "Missione:", "Missione principale", "Caricamento...",
     "a piedi", "guida", "un veicolo", "Ricercato",
-    "Allo strip club", "A casa", "In un bar", "In un club",
-    "appreso", "Nuovo luogo", "Testo", "dentro", "fuori",
+    "Allo strip club", "A casa", "In un bar", "In un club", "In garage",
+    "appreso",
 };
 
 inline constexpr Texts kRussian{
     "ru",
     "Свободная игра", "Миссия:", "Сюжетная миссия", "Загрузка...",
     "пешком", "за рулём", "транспорт", "Розыск",
-    "В стрип-клубе", "Дома", "В баре", "В клубе",
-    "найдено", "Новое место", "Текст", "внутри", "снаружи",
+    "В стрип-клубе", "Дома", "В баре", "В клубе", "В гараже",
+    "найдено",
 };
 
 inline constexpr std::array<const Texts*, 6> kLanguages{&kEnglish, &kGerman, &kSpanish,
@@ -107,6 +104,7 @@ inline std::string_view place_text(const Texts& t, std::string_view text)
     if (key == "home") return t.place_home;
     if (key == "bar") return t.place_bar;
     if (key == "club") return t.place_club;
+    if (key == "garage") return t.place_garage;
     return key;  // unknown key: show it rather than nothing
 }
 

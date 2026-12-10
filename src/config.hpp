@@ -43,12 +43,12 @@ struct Config {
     bool story_detection = true;     // a story script (vise-discord-story.txt) started after loading = mission
     bool auto_learn = true;          // write newly seen mission scripts into vise-discord-missions.ini
     int story_min_seconds = 20;      // a story script must run this long before it counts
+    int story_settle_seconds = 60;   // story scripts running in the first seconds after loading are controllers
 
     bool show_places = true;         // vise-discord-places.ini
-    int place_key = 0x7A;            // F11: writes the current position into vise-discord-places.ini
 
     bool log_scripts = false;        // write script start/stop lines to vise-discord-scripts.log
-    int mark_key = 0x79;             // F10: writes a marker line into the script log
+    int mark_key = 0x13;             // Pause: writes a marker line into the script log
 };
 
 struct MissionEntry {
@@ -81,6 +81,10 @@ struct Place {
 // Reads vise-discord-places.ini, section [places]:
 //   Name = x, y, radius, text [, interior]
 std::vector<Place> load_places(const std::wstring& path);
+
+// In the text of vise-discord-missions.ini, turns "0x........ = ?" into "0x........ = -" for each
+// given hash (scripts that turned out to be controllers). Returns how many lines changed.
+int retire_unnamed(std::string& text, const std::vector<std::uint32_t>& hashes);
 
 // Reads one 0x........ hash per line (';' and '#' start comments). Missing file = empty.
 std::vector<std::uint32_t> load_hash_list(const std::wstring& path);

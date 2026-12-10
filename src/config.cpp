@@ -10,6 +10,7 @@
 
 #include <vise_game.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -185,8 +186,8 @@ Config load_config(const std::wstring& path)
         else if (k == "auto_learn") c.auto_learn = to_bool(v, c.auto_learn);
         else if (k == "story_min_seconds") c.story_min_seconds = to_int(v, c.story_min_seconds, 0, 600);
         else if (k == "text_story_mission") c.text_story_mission = v;
+        else if (k == "story_settle_seconds") c.story_settle_seconds = to_int(v, c.story_settle_seconds, 0, 600);
         else if (k == "show_places") c.show_places = to_bool(v, c.show_places);
-        else if (k == "place_key") c.place_key = to_int(v, c.place_key, 0, 0xFF);
         else if (k == "log_scripts") c.log_scripts = to_bool(v, c.log_scripts);
         else if (k == "mark_key") c.mark_key = to_int(v, c.mark_key, 0, 0xFF);
     }
@@ -246,6 +247,34 @@ std::vector<Place> load_places(const std::wstring& path)
         out.push_back(std::move(p));
     }
     return out;
+}
+
+int retire_unnamed(std::string& text, const std::vector<std::uint32_t>& hashes)
+{
+    int changed = 0;
+    std::size_t pos = 0;
+    while (pos < text.size()) {
+        std::size_t end = text.find('\n', pos);
+        if (end == std::string::npos)
+            end = text.size();
+        const std::string line = trim(std::string_view(text).substr(pos, end - pos));
+        const std::size_t eq = line.find('=');
+        if (eq != std::string::npos && trim(std::string_view(line).substr(eq + 1)) == "?") {
+            const std::string key = trim(std::string_view(line).substr(0, eq));
+            char* stop = nullptr;
+            const unsigned long h = std::strtoul(key.c_str(), &stop, 16);
+            const bool hex = key.size() > 2 && key[0] == '0' && (key[1] == 'x' || key[1] == 'X') && *stop == 0;
+            if (hex && std::find(hashes.begin(), hashes.end(), static_cast<std::uint32_t>(h)) != hashes.end()) {
+                const std::size_t q = text.rfind('?', end);  // the '?' of this line
+                if (q != std::string::npos && q >= pos) {
+                    text[q] = '-';
+                    ++changed;
+                }
+            }
+        }
+        pos = end + 1;
+    }
+    return changed;
 }
 
 std::vector<std::uint32_t> load_hash_list(const std::wstring& path)

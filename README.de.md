@@ -18,7 +18,7 @@ Jason · Vice City · fährt Pegassi Tempesta · Fahndung ★★
 - **Fahrzeug:** Name aus VISEs Fahrzeugkatalog mit 329 Modellen; zu Fuß wird „zu Fuß“ angezeigt
 - **Fahndungslevel:** als Sterne
 - **Mission:** automatisch erkannt, Namen trägst du selbst ein (siehe unten)
-- **Orte:** zum Beispiel „Im Strip-Club“, dazu eigene Orte per F11
+- **Orte:** zum Beispiel „Im Strip-Club“, dazu eigene Orte
 - **Sprachen:** Deutsch, Englisch, Spanisch, Französisch, Italienisch, Russisch
 - **Timer:** seit Spielstart oder seit Missionsbeginn
 
@@ -60,7 +60,7 @@ app_id = 123456789012345678
 Dann startest du das Spiel, mit laufendem Discord. In der `vise.log` sollte stehen:
 
 ```
-vise-discord: loaded 0.4.0, ...
+vise-discord: loaded 0.5.0, ...
 vise-discord: connected to Discord
 ```
 
@@ -84,7 +84,7 @@ Das Spiel verrät keinen lesbaren Missionsnamen. Weder die Skripte noch die Arch
 
 **`vise-discord-story.txt`** listet 720 Story-Skripte. Sie wurden mit [OpenRAGE](https://github.com/Two-Play/openrage) v0.8.0 aus `pack\story000\story000_script.rpf` gelesen; die 16 Bibliotheken, die andere Skripte nutzen, sind herausgenommen. Damit arbeitet das Plugin so:
 
-1. Story-Skripte, die beim Laden des Spielstands schon laufen, sind Steuerskripte und zählen nicht.
+1. Story-Skripte, die in den ersten 60 Sekunden nach dem Laden laufen (`story_settle_seconds`), sind Steuerskripte und zählen nicht. Wurde so ein Skript früher als `?` gelernt, setzt das Plugin es selbst auf `-`.
 2. Startet danach ein Story-Skript und läuft mindestens 20 Sekunden (`story_min_seconds`), zeigt Discord **„Story-Mission“**.
 3. Mit `auto_learn = 1` trägt das Plugin das Skript selbst in `vise-discord-missions.ini` ein, mit Zeit und Ort:
    ```ini
@@ -104,7 +104,7 @@ Missionsnamen sind einfach Text in der `.ini`. Eine fertige Liste lässt sich al
 Wenn ein Skript nicht in der Story-Liste steht, findest du es so:
 
 1. In `vise-discord.ini` den Wert `log_scripts = 1` setzen.
-2. Spielen. Direkt **nachdem eine Mission startet, F10 drücken**. Das schreibt eine Markierung ins Log.
+2. Spielen. Direkt **nachdem eine Mission startet, Pause drücken**. Das schreibt eine Markierung ins Log.
 3. In `plugins\vise-discord-scripts.log` nachsehen. Die Zeilen `+ start 0x...` kurz vor oder nach `######## MARK` sind die Kandidaten:
    ```
    [2026-12-10 20:14:03] + start 0x8A1F03C2  @ Vice City (-1102, 789, 5)
@@ -122,7 +122,7 @@ Wenn mehrere eingetragene Skripte gleichzeitig laufen, gewinnt die Zeile weiter 
 
 ## 5. Orte (`vise-discord-places.ini`)
 
-Bestimmte Orte erkennt das Plugin über die Position. Ab Werk ist der Strip-Club **Delights Cabaret** in Port Gellhorn eingetragen. Ohne laufende Mission sieht es auf Discord so aus:
+Bestimmte Orte erkennt das Plugin über die Position. Ab Werk kennt es die drei Strip-Clubs (**NINE1NINE**, **Jack of Hearts**, **Delights Cabaret**), die vier Wohnungen und die 15 Garagen aus dem Spiel. Ohne laufende Mission sieht es auf Discord zum Beispiel so aus:
 
 ```
 Im Strip-Club
@@ -131,20 +131,20 @@ Jason · Delights Cabaret, Port Gellhorn · zu Fuß
 
 Während einer Mission bleibt die erste Zeile bei der Mission; der Ort steht dann in der zweiten Zeile.
 
-Eigene Orte trägst du so ein:
+Einen eigenen Ort trägst du als Zeile in `vise-discord-places.ini` ein:
 
-1. Im Spiel an den Ort gehen und **F11** drücken.
-2. In `vise-discord-places.ini` steht dann unten eine fertige, auskommentierte Zeile:
-   ```ini
-   ; F11 2026-12-10 21:05, Vice City, drinnen
-   ;Neuer Ort = -1102, 789, 30, Text, interior
-   ```
-3. Das `;` vorne entfernen, Name und Text anpassen. Das Format ist `Name = x, y, Radius, Text [, interior]`.
-   - `interior` heißt: Der Ort zählt nur, wenn das Spiel meldet, dass du drinnen bist, also nicht auf der Straße davor.
-   - Als Text gehen auch `@strip_club`, `@home`, `@bar` und `@club`. Die folgen der eingestellten Sprache.
-4. VISE neu laden oder das Spiel neu starten.
+```ini
+Mein Ort = -1102, 789, 30, @home
+```
 
-Für das Delights Cabaret stammt die Position aus VISEs Ortskatalog, und der Radius von 40 m ist geschätzt. Falls es im Club nicht anschlägt, drück dort F11 und passe die Zeile an.
+- Das Format ist `Name = x, y, Radius, Text [, interior]`.
+- `interior` heißt: Der Ort zählt nur, wenn das Spiel meldet, dass du drinnen bist, also nicht auf der Straße davor.
+- Als Text gehen eigene Worte oder `@strip_club`, `@home`, `@garage`, `@bar` und `@club`. Die folgen der eingestellten Sprache.
+- Positionen vieler Läden, Bars und Gebäude stehen in VISEs Ortskatalog (`plugins/vise-menu/src/world_poi_catalog.hpp` im VISE-Repository).
+
+Danach VISE neu laden oder das Spiel neu starten.
+
+Für die mitgelieferten Orte stammt die Position aus VISEs Ortskatalog, und der Radius ist geschätzt. Falls einer nicht anschlägt, passe Position oder Radius an.
 
 ## 6. Einstellungen (`vise-discord.ini`)
 
@@ -160,11 +160,11 @@ Für das Delights Cabaret stammt die Position aus VISEs Ortskatalog, und der Rad
 | `story_detection` | `1` | Story-Skripte aus `vise-discord-story.txt` als Mission erkennen |
 | `auto_learn` | `1` | erkannte Missionsskripte in `vise-discord-missions.ini` eintragen |
 | `story_min_seconds` | `20` | so lange muss ein Story-Skript laufen, bevor es zählt |
+| `story_settle_seconds` | `60` | Story-Skripte, die so lange nach dem Laden laufen, sind Steuerskripte |
 | `large_image`, `small_image_jason`, `small_image_lucia` | `title`, `jason`, `lucia` | Art-Asset-Schlüssel, leer = kein Bild |
 | `show_places` | `1` | Orte aus `vise-discord-places.ini` anzeigen |
-| `place_key` | `0x7A` (F11) | Taste, die die Position in die Orte-Datei schreibt (`0` = aus) |
 | `log_scripts` | `0` | Skript-Log für die Missionsliste |
-| `mark_key` | `0x79` (F10) | Taste für die Log-Markierung ([Virtual-Key-Codes](https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes)) |
+| `mark_key` | `0x13` (Pause) | Taste für die Log-Markierung ([Virtual-Key-Codes](https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes)) |
 
 ## 7. Selbst bauen
 
@@ -185,6 +185,7 @@ Eine neue Sprache kommt in `src/lang.hpp` dazu: einen `Texts`-Block anlegen und 
 
 - **Im Spiel noch nicht getestet.** Getestet sind Build und Discord-Protokoll (gegen einen nachgebauten Discord-Server), das Einlesen der Konfiguration und die Sprachtabellen. Die Spieldaten kommen über VISE-Natives, die VISE als verifiziert führt, für Build `1.0.2.1`.
 - **Die Regionen sind grob.** Die Einteilung stammt aus VISEs Trainer-Menü und richtet sich nur nach den Koordinaten.
+- **Tasten:** keine. Pause schreibt nur eine Markierung ins Skript-Log, und nur mit `log_scripts = 1`.
 - **Fehlersuche:** Alle Meldungen landen mit dem Präfix `vise-discord:` in der `vise.log`.
 
 ## Lizenz und Quellen

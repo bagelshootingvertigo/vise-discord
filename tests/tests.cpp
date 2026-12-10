@@ -245,8 +245,7 @@ static void test_language()
     for (const Texts* t : kLanguages)  // every field filled
         for (const char* s : {t->free_roam, t->mission_prefix, t->story_mission, t->loading, t->on_foot,
                               t->driving, t->vehicle_unknown, t->wanted, t->place_strip_club, t->place_home,
-                              t->place_bar, t->place_club, t->learned, t->new_place, t->place_text,
-                              t->inside, t->outside})
+                              t->place_bar, t->place_club, t->place_garage, t->learned})
             CHECK(s != nullptr && *s != 0);
 
     CHECK(place_text(kEnglish, "Zu Hause") == "Zu Hause");
@@ -254,17 +253,29 @@ static void test_language()
     CHECK(place_text(kGerman, "@nope") == "nope");
 }
 
+static void test_retire()
+{
+    std::string t = "[missions]\r\n; learned\r\n0x074C5C69 = ?\r\n0x33cd097c = ?\r\n0x11111111 = ?\r\n"
+                    "0x22222222 = Named ?\r\n0x074C5C69x = ?\r\nname = ?";
+    CHECK(retire_unnamed(t, {0x074C5C69u, 0x33CD097Cu, 0x22222222u}) == 2);
+    CHECK(t == "[missions]\r\n; learned\r\n0x074C5C69 = -\r\n0x33cd097c = -\r\n0x11111111 = ?\r\n"
+               "0x22222222 = Named ?\r\n0x074C5C69x = ?\r\nname = ?");
+    CHECK(retire_unnamed(t, {0x11111111u}) == 1 && t.find("0x11111111 = -") != std::string::npos);
+}
+
 static void test_places()
 {
-    // the shipped file: the strip club, inside only
+    // the shipped file: 3 strip clubs, 4 homes, 15 garages
     const auto shipped = load_places(L"config\\vise-discord-places.ini");
-    CHECK(shipped.size() == 1);
-    if (shipped.size() == 1) {
-        CHECK(shipped[0].name == "Delights Cabaret");  // case kept
-        CHECK(shipped[0].x == -6370.0f && shipped[0].y == 3584.0f && shipped[0].radius == 40.0f);
-        CHECK(shipped[0].text == "@strip_club" && shipped[0].need_interior);
+    CHECK(shipped.size() == 22);
+    if (shipped.size() == 22) {
+        CHECK(shipped[0].name == "NINE1NINE" && shipped[0].x == -675.0f && shipped[0].y == 478.0f);
+        CHECK(shipped[0].text == "@strip_club" && !shipped[0].need_interior);
         CHECK(place_text(kGerman, shipped[0].text) == "Im Strip-Club");
         CHECK(place_text(kEnglish, shipped[0].text) == "At the strip club");
+        CHECK(shipped[3].name == "Jason's Keys House" && shipped[3].text == "@home");
+        CHECK(shipped[21].name == "Vela Rota Drive Garage" && shipped[21].radius == 20.0f);
+        CHECK(place_text(kGerman, shipped[21].text) == "In der Garage");
     }
 
     wchar_t dir[MAX_PATH];
@@ -291,6 +302,7 @@ static void test_places()
 int main()
 {
     test_language();
+    test_retire();
     test_places();
     test_story_list();
     test_helpers();

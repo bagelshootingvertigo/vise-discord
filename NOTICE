@@ -1,0 +1,49 @@
+vise-discord
+Copyright (C) 2026 bagelshootingvertigo
+https://github.com/bagelshootingvertigo/vise-discord
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version, with the additional terms below. It is distributed in the hope that it
+will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the file LICENSE for
+the full GNU General Public License, version 3.
+
+Versions up to and including commit ac33927 (0.5.0) were published under the
+MIT License; copies received under it keep that license. Everything from this
+version on is under the terms here.
+
+ADDITIONAL TERMS (GNU GPL version 3, section 7(b): author attribution)
+
+1. Anyone who conveys this program, a modified version of it, a fork of it, or
+   any work based on it must keep this NOTICE file, unchanged, together with
+   the work.
+
+2. Such a work must name the original as its basis, in its README (or other
+   main description) and in the notes of every release it publishes, with a
+   line equal in meaning to:
+
+       Based on vise-discord by bagelshootingvertigo
+       (https://github.com/bagelshootingvertigo/vise-discord)
+
+3. Where such a work shows credits or an "about" page in its user interface,
+   that line belongs there as well.
+
+These are additional terms permitted by section 7(b) of the GNU GPL version 3.
+They apply to every copy of this program and to every work based on it, and
+they may not be removed from it.
+
+THIRD-PARTY PARTS AND SOURCES (each under its own license)
+
+- third_party/vise-sdk: the VISE plugin SDK, Copyright (c) 2026 letilav0,
+  MIT License (https://github.com/letilav0/VISE).
+- Vehicle names and region bounds come from VISE's vise-menu, Copyright (c)
+  2026 letilav0, MIT License.
+- The Discord IPC protocol follows Ignition's DiscordPresence.cs, MIT License
+  (https://github.com/zro-zro-zro-zro/Ignition).
+- config/vise-discord-story.txt: hashes read from the game files with OpenRAGE
+  v0.8.0 (GPL-3.0, https://github.com/Two-Play/openrage); the header format
+  comes from its script6.rs.
+
+This project is not affiliated with or endorsed by the title's developer or publisher.

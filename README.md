@@ -190,7 +190,11 @@ To add a language, add a `Texts` block to `src/lang.hpp` and list it in `kLangua
 
 ## License and sources
 
-`vise-discord` is licensed under the MIT License (see [LICENSE](LICENSE)).
+`vise-discord` is free software under the **GNU General Public License v3.0 or later** ([LICENSE](LICENSE)), with an **attribution term** (GPLv3 section 7(b)) in [NOTICE](NOTICE): every fork, modified version or work based on it must keep the NOTICE file and name this project as its basis in its README and in the notes of every release:
+
+> Based on vise-discord by bagelshootingvertigo (https://github.com/bagelshootingvertigo/vise-discord)
+
+Versions up to 0.5.0 (commit ac33927) were published under the MIT License. Third-party parts keep their own licenses:
 
 - `third_party/vise-sdk/`: VISE SDK headers, MIT, © letilav0 (<https://github.com/letilav0/VISE>, commit in `COMMIT`)
 - Vehicle names and region bounds come from VISE's `vise-menu` (MIT)

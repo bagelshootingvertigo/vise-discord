@@ -190,7 +190,11 @@ Eine neue Sprache kommt in `src/lang.hpp` dazu: einen `Texts`-Block anlegen und 
 
 ## Lizenz und Quellen
 
-`vise-discord` steht unter der MIT-Lizenz (siehe [LICENSE](LICENSE)).
+`vise-discord` ist freie Software unter der **GNU General Public License v3.0 oder später** ([LICENSE](LICENSE)), mit einer **Namensnennungs-Bedingung** (GPLv3 Abschnitt 7(b)) in [NOTICE](NOTICE): Jeder Fork, jede geänderte Fassung und jedes darauf aufbauende Werk muss die NOTICE-Datei behalten und dieses Projekt in seiner README und in den Notes jedes Releases als Basis nennen:
+
+> Based on vise-discord by bagelshootingvertigo (https://github.com/bagelshootingvertigo/vise-discord)
+
+Versionen bis 0.5.0 (Commit ac33927) wurden unter der MIT-Lizenz veröffentlicht. Fremde Teile behalten ihre eigenen Lizenzen:
 
 - `third_party/vise-sdk/`: VISE SDK-Header, MIT, © letilav0 (<https://github.com/letilav0/VISE>, Commit in `COMMIT`)
 - Fahrzeugnamen und Regionsgrenzen stammen aus VISEs `vise-menu` (MIT)
